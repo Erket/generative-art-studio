@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Studio Matematikore e Artit Gjenerativ</title>
+
+<style>
+:root{
+  --bg:#020617;
+  --panel:#0f172a;
+  --panel2:#111827;
+  --border:#334155;
+  --text:#f8fafc;
+  --muted:#94a3b8;
+  --accent:#38bdf8;
+  --accent2:#a78bfa;
+}
+
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+}
+
+body{
+  overflow:hidden;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Inter,Arial,sans-serif;
+}
+
+.app{
+  display:grid;
+  grid-template-rows:1fr 320px;
+  height:100vh;
+}
+
+.canvas-wrap{
+  position:relative;
+  overflow:hidden;
+}
+
+canvas{
+  width:100%;
+  height:100%;
+  display:block;
+  background:#020617;
+}
+
+.overlay{
+  position:absolute;
+  top:20px;
+  left:20px;
+  font-size:13px;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:rgba(255,255,255,.6);
+}
+
+.bottom-panel{
+  background:rgba(15,23,42,.98);
+  border-top:1px solid var(--border);
+  padding:22px;
+  overflow:auto;
+}
+
+.top-row{
+  display:flex;
+  justify-content:space-between;
+  gap:24px;
+  margin-bottom:20px;
+}
+
+.left{
+  max-width:460px;
+}
+
+.title{
+  font-size:30px;
+  font-weight:800;
+  margin-bottom:8px;
+}
+
+.subtitle{
+  color:var(--muted);
+  line-height:1.7;
+  font-size:14px;
+}
+
+.mode-grid{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:12px;
+}
+
+.mode-btn{
+  background:var(--panel2);
+  border:1px solid var(--border);
+  color:var(--text);
+  border-radius:14px;
+  padding:14px;
+  cursor:pointer;
+  transition:.2s;
+  font-size:14px;
+}
+
+.mode-btn:hover{
+  border-color:var(--accent);
+  transform:translateY(-2px);
+}
+
+.mode-btn.active{
+  background:var(--accent);
+  border-color:var(--accent);
+}
+
+.controls{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:18px;
+  margin-bottom:18px;
+}
+
+.control{
+  background:rgba(255,255,255,.03);
+  border:1px solid var(--border);
+  padding:16px;
+  border-radius:14px;
+}
+
+.control-top{
+  display:flex;
+  justify-content:space-between;
+  margin-bottom:10px;
+}
+
+.value{
+  color:var(--accent);
+  font-weight:700;
+}
+
+input[type=range]{
+  width:100%;
+  appearance:none;
+  height:6px;
+  background:#1e293b;
+  border-radius:999px;
+}
+
+input[type=range]::-webkit-slider-thumb{
+  appearance:none;
+  width:18px;
+  height:18px;
+  border-radius:50%;
+  background:var(--accent);
+  cursor:pointer;
+}
+
+.actions{
+  display:flex;
+  gap:12px;
+  margin-bottom:20px;
+}
+
+button.action{
+  border:none;
+  padding:14px 18px;
+  border-radius:12px;
+  cursor:pointer;
+  font-weight:700;
+  transition:.2s;
+}
+
+button.primary{
+  background:var(--accent);
+  color:white;
+}
+
+button.secondary{
+  background:var(--panel2);
+  color:white;
+  border:1px solid var(--border);
+}
+
+button.action:hover{
+  transform:translateY(-2px);
+}
+
+.info{
+  background:rgba(255,255,255,.03);
+  border:1px solid var(--border);
+  padding:18px;
+  border-radius:16px;
+}
+
+.info-title{
+  font-size:18px;
+  font-weight:700;
+  margin-bottom:10px;
+}
+
+.info-text{
+  color:var(--muted);
+  line-height:1.8;
+  font-size:14px;
+  white-space:pre-line;
+}
+
+@media(max-width:1000px){
+
+  .app{
+    grid-template-rows:1fr 430px;
+  }
+
+  .mode-grid{
+    grid-template-columns:1fr 1fr;
+  }
+
+  .controls{
+    grid-template-columns:1fr;
+  }
+
+  .top-row{
+    flex-direction:column;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+<div class="canvas-wrap">
+
+<canvas id="canvas"></canvas>
+
+<div class="overlay">
+Studio matematikore • Art gjenerativ
+</div>
+
+</div>
+
+<div class="bottom-panel">
+
+<div class="top-row">
+
+<div class="left">
+
+<div class="title">
+Studio e artit gjenerativ
+</div>
+
+<div class="subtitle">
+Vizualizime interaktive të sistemeve matematikore, kaosit, fraktaleve dhe simulimeve dinamike.
+</div>
+
+</div>
+
+<div class="mode-grid">
+
+<button class="mode-btn active" data-mode="flow">
+Fusha rrjedhëse
+</button>
+
+<button class="mode-btn" data-mode="julia">
+Fraktali Julia
+</button>
+
+<button class="mode-btn" data-mode="life">
+Automata
+</button>
+
+<button class="mode-btn" data-mode="lorenz">
+Lorenz
+</button>
+
+</div>
+
+</div>
+
+<div class="controls">
+
+<div class="control">
+
+<div class="control-top">
+<span>Shpejtësia</span>
+<span class="value" id="speedVal">4</span>
+</div>
+
+<input type="range" min="1" max="20" value="4" id="speed">
+
+</div>
+
+<div class="control">
+
+<div class="control-top">
+<span>Shkalla</span>
+<span class="value" id="scaleVal">6</span>
+</div>
+
+<input type="range" min="1" max="20" value="6" id="scale">
+
+</div>
+
+<div class="control">
+
+<div class="control-top">
+<span>Dendësia</span>
+<span class="value" id="densityVal">400</span>
+</div>
+
+<input type="range" min="50" max="1200" value="400" id="density">
+
+</div>
+
+</div>
+
+<div class="actions">
+
+<button class="action primary" id="randomBtn">
+Gjenero rastësisht
+</button>
+
+<button class="action secondary" id="clearBtn">
+Pastro
+</button>
+
+</div>
+
+<div class="info">
+
+<div class="info-title" id="infoTitle">
+Fusha rrjedhëse
+</div>
+
+<div class="info-text" id="infoText">
+Ky sistem përdor fusha vektoriale të krijuara nga funksione trigonometrike dhe zhurmë matematikore.
+
+Çdo grimcë ndjek një kënd:
+θ = sin(x·s) + cos(y·s)
+
+ku:
+• x dhe y janë koordinatat
+• s është shkalla e fushës
+
+Shpejtësia kontrollon energjinë kinetike të grimcave.
+Shkalla ndryshon frekuencën hapësinore të modelit.
+Dendësia kontrollon numrin total të grimcave aktive.
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+function resize(){
+  canvas.width = canvas.clientWidth;
+  canvas.height = canvas.clientHeight;
+}
+window.addEventListener("resize",resize);
+resize();
+
+const speedInput = document.getElementById("speed");
+const scaleInput = document.getElementById("scale");
+const densityInput = document.getElementById("density");
+
+function updateLabels(){
+  speedVal.textContent = speedInput.value;
+  scaleVal.textContent = scaleInput.value;
+  densityVal.textContent = densityInput.value;
+}
+updateLabels();
+
+speedInput.oninput = updateLabels;
+scaleInput.oninput = updateLabels;
+densityInput.oninput = updateLabels;
+
+let currentMode = "flow";
+
+const explanations = {
+
+flow:{
+title:"Fusha rrjedhëse",
+text:
+`Ky sistem përdor fusha vektoriale të krijuara nga funksione trigonometrike dhe zhurmë matematikore.
+
+Çdo grimcë ndjek një kënd:
+θ = sin(x·s) + cos(y·s)
+
+ku:
+• x dhe y janë koordinatat
+• s është shkalla e fushës
+
+Shpejtësia kontrollon energjinë kinetike të grimcave.
+Shkalla ndryshon frekuencën hapësinore të modelit.
+Dendësia kontrollon numrin total të grimcave aktive.`
+},
+
+julia:{
+title:"Fraktali Julia",
+text:
+`Fraktali Julia gjenerohet nga iterime komplekse:
+
+zₙ₊₁ = zₙ² + c
+
+ku:
+• z është numër kompleks
+• c është konstante komplekse
+
+Pikat që nuk largohen drejt pafundësisë formojnë kufirin fraktal.
+
+Shkalla kontrollon zmadhimin matematikor.
+Shpejtësia ndryshon evolucionin e parametrave kompleksë.
+Dendësia rrit rezolucionin dhe detajet fraktale.`
+},
+
+life:{
+title:"Automata qelizore",
+text:
+`Automata e Conway përdor rregulla diskrete:
+
+• Një qelizë lind me 3 fqinjë.
+• Një qelizë mbijeton me 2 ose 3 fqinjë.
+• Përndryshe vdes.
+
+Ky sistem krijon sjellje emergjente nga rregulla shumë të thjeshta.
+
+Shpejtësia kontrollon ritmin e evolucionit.
+Shkalla ndryshon madhësinë e qelizave.
+Dendësia kontrollon probabilitetin fillestar të jetës.`
+},
+
+lorenz:{
+title:"Tërheqësi Lorenz",
+text:
+`Ky model përshkruhet nga ekuacionet diferenciale:
+
+dx/dt = σ(y − x)
+dy/dt = x(ρ − z) − y
+dz/dt = xy − βz
+
+Sistemi është kaotik:
+ndryshime minimale krijojnë rezultate shumë të ndryshme.
+
+Shpejtësia ndryshon hapin kohor dt.
+Shkalla kontrollon zmadhimin vizual.
+Dendësia rrit numrin e iterimeve për frame.`
+}
+
+};
+
+function updateInfo(){
+  infoTitle.textContent =
+    explanations[currentMode].title;
+
+  infoText.textContent =
+    explanations[currentMode].text;
+}
+
+document.querySelectorAll(".mode-btn").forEach(btn=>{
+
+  btn.onclick=()=>{
+
+    document.querySelectorAll(".mode-btn")
+      .forEach(b=>b.classList.remove("active"));
+
+    btn.classList.add("active");
+
+    currentMode = btn.dataset.mode;
+
+    initialize();
+    updateInfo();
+  };
+});
+
+function clearCanvas(){
+  ctx.fillStyle="#020617";
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+}
+
+clearBtn.onclick = clearCanvas;
+
+randomBtn.onclick = ()=>{
+
+  speedInput.value =
+    Math.floor(Math.random()*20)+1;
+
+  scaleInput.value =
+    Math.floor(Math.random()*20)+1;
+
+  densityInput.value =
+    Math.floor(Math.random()*1100)+100;
+
+  updateLabels();
+  initialize();
+};
+
+function noise(x,y){
+  return Math.sin(x)+Math.cos(y);
+}
+
+let particles=[];
+
+function initFlow(){
+
+  particles=[];
+
+  for(let i=0;i<densityInput.value;i++){
+
+    particles.push({
+      x:Math.random()*canvas.width,
+      y:Math.random()*canvas.height,
+      vx:0,
+      vy:0,
+      hue:Math.random()*360
+    });
+  }
+
+  clearCanvas();
+}
+
+function drawFlow(){
+
+  ctx.fillStyle="rgba(2,6,23,.05)";
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  particles.forEach(p=>{
+
+    const sc = scaleInput.value*0.01;
+
+    const angle =
+      noise(p.x*sc,p.y*sc)
+      * Math.PI;
+
+    p.vx += Math.cos(angle)*0.4;
+    p.vy += Math.sin(angle)*0.4;
+
+    p.vx *= .94;
+    p.vy *= .94;
+
+    const ox=p.x;
+    const oy=p.y;
+
+    p.x += p.vx*speedInput.value*.4;
+    p.y += p.vy*speedInput.value*.4;
+
+    if(
+      p.x<0||p.x>canvas.width||
+      p.y<0||p.y>canvas.height
+    ){
+      p.x=Math.random()*canvas.width;
+      p.y=Math.random()*canvas.height;
+    }
+
+    ctx.strokeStyle=
+      `hsla(${p.hue},100%,60%,.45)`;
+
+    ctx.lineWidth=1.4;
+
+    ctx.beginPath();
+    ctx.moveTo(ox,oy);
+    ctx.lineTo(p.x,p.y);
+    ctx.stroke();
+
+    p.hue += .4;
+  });
+}
+
+let juliaImage=null;
+
+function hslToRgb(h,s,l){
+
+  s/=100;
+  l/=100;
+
+  const k=n=>(n+h/30)%12;
+  const a=s*Math.min(l,1-l);
+
+  const f=n=>
+    l-a*Math.max(
+      -1,
+      Math.min(k(n)-3,Math.min(9-k(n),1))
+    );
+
+  return[
+    255*f(0),
+    255*f(8),
+    255*f(4)
+  ];
+}
+
+function drawJulia(){
+
+  const w=canvas.width;
+  const h=canvas.height;
+
+  if(!juliaImage)
+    juliaImage=ctx.createImageData(w,h);
+
+  const img=juliaImage;
+
+  const zoom=
+    170 + scaleInput.value*25;
+
+  const t=
+    performance.now()*0.0002*
+    speedInput.value;
+
+  const cx=Math.sin(t)*0.7885;
+  const cy=Math.cos(t)*0.7885;
+
+  const detail=
+    Math.floor(densityInput.value/12);
+
+  for(let x=0;x<w;x+=2){
+
+    for(let y=0;y<h;y+=2){
+
+      let zx=(x-w/2)/zoom;
+      let zy=(y-h/2)/zoom;
+
+      let i=0;
+
+      while(
+        zx*zx+zy*zy<4 &&
+        i<detail
+      ){
+
+        const xt=
+          zx*zx-zy*zy+cx;
+
+        zy=2*zx*zy+cy;
+        zx=xt;
+
+        i++;
+      }
+
+      const hue=
+        (i/detail)*360 +
+        performance.now()*0.03;
+
+      const rgb=
+        hslToRgb(hue,100,
+        i<detail?60:0);
+
+      for(let dx=0;dx<2;dx++){
+        for(let dy=0;dy<2;dy++){
+
+          const px=x+dx;
+          const py=y+dy;
+
+          if(px<w&&py<h){
+
+            const p=
+              (px+py*w)*4;
+
+            img.data[p]=rgb[0];
+            img.data[p+1]=rgb[1];
+            img.data[p+2]=rgb[2];
+            img.data[p+3]=255;
+          }
+        }
+      }
+    }
+  }
+
+  ctx.putImageData(img,0,0);
+}
+
+let grid=[];
+let cols,rows;
+let size=6;
+
+function initLife(){
+
+  size=Math.max(
+    3,
+    14-scaleInput.value
+  );
+
+  cols=Math.floor(canvas.width/size);
+  rows=Math.floor(canvas.height/size);
+
+  grid=[];
+
+  for(let x=0;x<cols;x++){
+
+    grid[x]=[];
+
+    for(let y=0;y<rows;y++){
+
+      grid[x][y]=
+        Math.random()<
+        densityInput.value/1400
+        ?1:0;
+    }
+  }
+
+  clearCanvas();
+}
+
+function drawLife(){
+
+  ctx.fillStyle=
+    "rgba(2,6,23,.35)";
+
+  ctx.fillRect(
+    0,0,
+    canvas.width,
+    canvas.height
+  );
+
+  const next=[];
+
+  for(let x=0;x<cols;x++){
+
+    next[x]=[];
+
+    for(let y=0;y<rows;y++){
+
+      let n=0;
+
+      for(let i=-1;i<=1;i++){
+        for(let j=-1;j<=1;j++){
+
+          if(i===0&&j===0)
+            continue;
+
+          const c=
+            (x+i+cols)%cols;
+
+          const r=
+            (y+j+rows)%rows;
+
+          n+=grid[c][r];
+        }
+      }
+
+      const state=grid[x][y];
+
+      if(state===0&&n===3)
+        next[x][y]=1;
+
+      else if(
+        state===1 &&
+        (n<2||n>3)
+      )
+        next[x][y]=0;
+
+      else
+        next[x][y]=state;
+
+      if(next[x][y]){
+
+        ctx.fillStyle=
+          `hsla(${(x+y+
+          performance.now()*0.02)%360},
+          100%,60%,.9)`;
+
+        ctx.fillRect(
+          x*size,
+          y*size,
+          size-1,
+          size-1
+        );
+      }
+    }
+  }
+
+  grid=next;
+}
+
+let lorenz;
+
+function initLorenz(){
+
+  lorenz={
+    x:.01,
+    y:0,
+    z:0
+  };
+
+  clearCanvas();
+}
+
+function drawLorenz(){
+
+  ctx.fillStyle=
+    "rgba(2,6,23,.03)";
+
+  ctx.fillRect(
+    0,0,
+    canvas.width,
+    canvas.height
+  );
+
+  const dt=
+    .004*speedInput.value;
+
+  const scale=
+    8+scaleInput.value*2;
+
+  for(
+    let i=0;
+    i<densityInput.value/8;
+    i++
+  ){
+
+    const dx=
+      10*(lorenz.y-lorenz.x)*dt;
+
+    const dy=
+      (lorenz.x*
+      (28-lorenz.z)-lorenz.y)*dt;
+
+    const dz=
+      (lorenz.x*lorenz.y-
+      (8/3)*lorenz.z)*dt;
+
+    lorenz.x+=dx;
+    lorenz.y+=dy;
+    lorenz.z+=dz;
+
+    const px=
+      canvas.width/2+
+      lorenz.x*scale;
+
+    const py=
+      canvas.height/2+
+      lorenz.z*scale;
+
+    ctx.fillStyle=
+      `hsla(${(lorenz.z*15+
+      performance.now()*.03)%360},
+      100%,60%,.5)`;
+
+    ctx.fillRect(px,py,2,2);
+  }
+}
+
+function initialize(){
+
+  juliaImage=null;
+
+  if(currentMode==="flow")
+    initFlow();
+
+  if(currentMode==="julia")
+    clearCanvas();
+
+  if(currentMode==="life")
+    initLife();
+
+  if(currentMode==="lorenz")
+    initLorenz();
+}
+
+speedInput.addEventListener(
+  "input",initialize
+);
+
+scaleInput.addEventListener(
+  "input",initialize
+);
+
+densityInput.addEventListener(
+  "input",initialize
+);
+
+function animate(){
+
+  requestAnimationFrame(animate);
+
+  if(currentMode==="flow")
+    drawFlow();
+
+  if(currentMode==="julia")
+    drawJulia();
+
+  if(currentMode==="life")
+    drawLife();
+
+  if(currentMode==="lorenz")
+    drawLorenz();
+}
+
+initialize();
+updateInfo();
+animate();
+</script>
+
+</body>
+</html>
